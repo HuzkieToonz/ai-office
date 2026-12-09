@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171b2b">
+<title>AI Office</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;background:#171b2b;color:#f4f0dc;
+  font-family:monospace;
+}
+header{
+  padding:18px;background:#242b42;
+  border-bottom:4px solid #586080;
+}
+h1{margin:0;color:#f6cf72;font-size:24px}
+header p{margin:6px 0 0;color:#b5bed4}
+main{padding:14px;max-width:950px;margin:auto}
+.panel{
+  background:#242b42;border:3px solid #586080;
+  padding:14px;margin-bottom:16px;
+}
+h2{font-size:16px;color:#f6cf72;margin-top:0}
+.office{
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:10px;
+}
+.employee{
+  background:#343d59;border:3px solid #667394;
+  padding:12px;text-align:center;cursor:pointer;
+  font-family:monospace;color:white;
+}
+.employee.selected{border-color:#f6cf72;background:#46516e}
+.avatar{font-size:36px;display:block;margin:6px}
+.status{font-size:11px;color:#b5d9ad;margin-top:8px}
+.role{font-size:11px;color:#b9c4dc}
+button,select,input{
+  padding:11px;border:2px solid #667394;
+  background:#343d59;color:white;font-family:monospace;
+  max-width:100%;
+}
+button{cursor:pointer;background:#80633e;color:white}
+button:active{transform:translateY(1px)}
+input{width:100%;margin:8px 0}
+select{width:100%;margin:8px 0}
+.task{
+  padding:10px;margin:8px 0;background:#343d59;
+  border-left:4px solid #f6cf72;overflow-wrap:anywhere;
+}
+.task small{color:#b5bed4}
+.task button{margin-top:8px;margin-right:5px}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:#343d59;padding:10px;flex:1;min-width:90px}
+footer{text-align:center;color:#929bb3;padding:15px;font-size:11px}
+@media(min-width:650px){
+ .office{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>▣ AI OFFICE</h1>
+  <p>Your company. Your employees. Your command.</p>
+</header>
+
+<main>
+<section class="panel">
+  <h2>COMPANY STATUS</h2>
+  <div class="stats">
+    <div class="stat">Employees<br><strong>06</strong></div>
+    <div class="stat">Tasks<br><strong id="total">00</strong></div>
+    <div class="stat">Completed<br><strong id="done">00</strong></div>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>🏢 THE OFFICE</h2>
+  <p>Select an employee to manage their assignments.</p>
+  <div class="office" id="office"></div>
+</section>
+
+<section class="panel">
+  <h2>📋 TASK MANAGEMENT</h2>
+  <label for="assignee">Assign employee</label>
+  <select id="assignee"></select>
+  <label for="taskInput">Task description</label>
+  <input id="taskInput" placeholder="What needs to be done?">
+  <button onclick="assignTask()">+ ASSIGN TASK</button>
+</section>
+
+<section class="panel">
+  <h2>📂 TASK BOARD</h2>
+  <div id="tasks">No tasks assigned yet.</div>
+</section>
+
+<footer>AI OFFICE v0.1 — THE WORKSPACE</footer>
+
+<script>
+const employees=[
+ {name:"Director",role:"CEO / Manager",icon:"👔"},
+ {name:"Atlas",role:"Researcher",icon:"🔎"},
+ {name:"Coder",role:"Programmer",icon:"💻"},
+ {name:"Pixel",role:"Designer",icon:"🎨"},
+ {name:"Sage",role:"Analyst",icon:"📊"},
+ {name:"Penny",role:"Secretary",icon:"📁"}
+];
+
+let selected=0;
+let tasks=[];
+
+function renderEmployees(){
+ const office=document.getElementById("office");
+ const select=document.getElementById("assignee");
+ office.innerHTML="";
+ select.innerHTML="";
+
+ employees.forEach((e,i)=>{
+  const active=tasks.some(t=>t.owner===i&&t.status==="Working");
+  const card=document.createElement("button");
+  card.className="employee"+(selected===i?" selected":"");
+  card.innerHTML=`
+   <span class="avatar">${e.icon}</span>
+   <strong>${e.name}</strong>
+   <div class="role">${e.role}</div>
+   <div class="status">${active?"● WORKING":"● IDLE"}</div>`;
+  card.onclick=()=>{
+   selected=i;
+   select.value=i;
+   renderEmployees();
+  };
+  office.appendChild(card);
+
+  const option=document.createElement("option");
+  option.value=i;
+  option.textContent=e.name+" — "+e.role;
+  select.appendChild(option);
+ });
+ select.value=selected;
+}
+
+function assignTask(){
+ const owner=Number(document.getElementById("assignee").value);
+ const description=document.getElementById("taskInput").value.trim();
+
+ if(!description){
+  alert("Please enter a task first.");
+  return;
+ }
+
+ tasks.push({
+  id:Date.now()+Math.random(),
+  owner,
+  description,
+  status:"Working"
+ });
+
+ document.getElementById("taskInput").value="";
+ render();
+}
+
+function changeStatus(id){
+ const task=tasks.find(t=>t.id===id);
+ if(!task)return;
+ task.status=task.status==="Working"?"Completed":"Working";
+ render();
+}
+
+function deleteTask(id){
+ tasks=tasks.filter(t=>t.id!==id);
+ render();
+}
+
+function renderTasks(){
+ const board=document.getElementById("tasks");
+ board.innerHTML="";
+
+ if(tasks.length===0){
+  board.textContent="No tasks assigned yet.";
+ }
+
+ tasks.forEach(t=>{
+  const card=document.createElement("div");
+  card.className="task";
+
+  const title=document.createElement("strong");
+  title.textContent=t.description;
+
+  const details=document.createElement("small");
+  details.textContent=employees[t.owner].name+" · "+t.status;
+
+  const statusButton=document.createElement("button");
+  statusButton.textContent=t.status==="Working"?"COMPLETE":"REOPEN";
+  statusButton.onclick=()=>changeStatus(t.id);
+
+  const deleteButton=document.createElement("button");
+  deleteButton.textContent="DELETE";
+  deleteButton.onclick=()=>deleteTask(t.id);
+
+  card.append(title,document.createElement("br"),details,
+              document.createElement("br"),
+              statusButton,deleteButton);
+  board.appendChild(card);
+ });
+
+ document.getElementById("total").textContent=tasks.length;
+ document.getElementById("done").textContent=
+  tasks.filter(t=>t.status==="Completed").length;
+}
+
+function render(){
+ renderEmployees();
+ renderTasks();
+}
+
+render();
+</script>
+</body>
+</html>
